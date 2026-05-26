@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Solana Token 账号关闭工具</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #0f1419;
+      color: #e1e8ed;
+      min-height: 100vh;
+      padding: 40px 20px;
+    }
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 30px;
+      color: #14f195;
+      font-size: 28px;
+    }
+    .input-section {
+      background: #1c2127;
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+    .input-section label {
+      display: block;
+      margin-bottom: 8px;
+      color: #9945ff;
+      font-weight: 600;
+    }
+    .input-row {
+      display: flex;
+      gap: 12px;
+    }
+    .input-row input {
+      flex: 1;
+      padding: 12px 16px;
+      background: #0f1419;
+      border: 1px solid #333;
+      border-radius: 8px;
+      color: #e1e8ed;
+      font-size: 14px;
+      font-family: monospace;
+    }
+    .input-row input:focus {
+      outline: none;
+      border-color: #9945ff;
+    }
+    .btn {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    .btn:hover { opacity: 0.85; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-query {
+      background: #9945ff;
+      color: white;
+    }
+    .btn-close {
+      background: #f04444;
+      color: white;
+    }
+    .btn-select-all {
+      background: #333;
+      color: #e1e8ed;
+    }
+    .info-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .info-bar .owner {
+      font-size: 13px;
+      color: #888;
+      word-break: break-all;
+    }
+    .actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .selected-count {
+      font-size: 13px;
+      color: #14f195;
+    }
+    .token-list {
+      background: #1c2127;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .token-header {
+      display: grid;
+      grid-template-columns: 40px 1fr 200px 120px;
+      padding: 12px 16px;
+      background: #252d35;
+      font-weight: 600;
+      font-size: 13px;
+      color: #888;
+    }
+    .token-item {
+      display: grid;
+      grid-template-columns: 40px 1fr 200px 120px;
+      padding: 14px 16px;
+      border-bottom: 1px solid #252d35;
+      align-items: center;
+      transition: background 0.15s;
+    }
+    .token-item:hover { background: #252d35; }
+    .token-item input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+      accent-color: #9945ff;
+    }
+    .token-name {
+      font-weight: 500;
+      word-break: break-all;
+    }
+    .token-mint {
+      font-size: 12px;
+      color: #666;
+      margin-top: 2px;
+      font-family: monospace;
+    }
+    .token-address {
+      font-size: 12px;
+      color: #888;
+      font-family: monospace;
+      word-break: break-all;
+    }
+    .token-balance {
+      text-align: right;
+      font-family: monospace;
+    }
+    .balance-zero { color: #666; }
+    .balance-nonzero { color: #f0a030; }
+    .loading {
+      text-align: center;
+      padding: 40px;
+      color: #888;
+    }
+    .spinner {
+      display: inline-block;
+      width: 24px;
+      height: 24px;
+      border: 3px solid #333;
+      border-top-color: #9945ff;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin-bottom: 10px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .message {
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      font-size: 14px;
+    }
+    .message-success { background: #14f19522; border: 1px solid #14f195; color: #14f195; }
+    .message-error { background: #f0444422; border: 1px solid #f04444; color: #f04444; }
+    .message a { color: inherit; }
+    .empty-state {
+      text-align: center;
+      padding: 40px;
+      color: #666;
+    }
+    .warning {
+      background: #f0a03022;
+      border: 1px solid #f0a030;
+      color: #f0a030;
+      padding: 10px 16px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Solana Token 账号关闭工具</h1>
+    <div class="warning">
+      ⚠️ 注意：关闭token账号会回收租金（约0.002 SOL/账号）。余额不为0的账号关闭后，代币将丢失，请谨慎操作！
+    </div>
+    <div class="input-section">
+      <label>输入私钥（支持Base58或JSON数组格式）</label>
+      <div class="input-row">
+        <input type="password" id="privateKey" placeholder="输入你的Solana钱包私钥...">
+        <button class="btn btn-query" id="queryBtn" onclick="queryTokens()">查询</button>
+      </div>
+    </div>
+    <div id="messageArea"></div>
+    <div id="resultArea"></div>
+  </div>
+
+  <script>
+    let tokenAccounts = [];
+    let ownerAddress = '';
+    let currentPrivateKey = '';
+
+    async function queryTokens() {
+      const privateKey = document.getElementById('privateKey').value.trim();
+      if (!privateKey) {
+        showMessage('请输入私钥', 'error');
+        return;
+      }
+      currentPrivateKey = privateKey;
+      const resultArea = document.getElementById('resultArea');
+      resultArea.innerHTML = '<div class="loading"><div class="spinner"></div><br>正在查询Token账号...</div>';
+      clearMessage();
+
+      try {
+        const resp = await fetch('/api/query-tokens', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ privateKey }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.error);
+
+        ownerAddress = data.owner;
+        tokenAccounts = data.accounts;
+        renderTokenList();
+      } catch (err) {
+        resultArea.innerHTML = '';
+        showMessage(err.message, 'error');
+      }
+    }
+
+    function renderTokenList() {
+      const resultArea = document.getElementById('resultArea');
+      if (tokenAccounts.length === 0) {
+        resultArea.innerHTML = '<div class="empty-state">该账户下没有SPL Token账号</div>';
+        return;
+      }
+
+      let html = `
+        <div class="info-bar">
+          <span class="owner">钱包地址: ${ownerAddress} | 共 ${tokenAccounts.length} 个Token账号</span>
+          <div class="actions">
+            <span class="selected-count" id="selectedCount">已选择: 0</span>
+            <button class="btn btn-select-all" onclick="toggleSelectAll()">全选/取消</button>
+            <button class="btn btn-close" id="closeBtn" onclick="closeAccounts()" disabled>关闭选中账号</button>
+          </div>
+        </div>
+        <div class="token-list">
+          <div class="token-header">
+            <span></span>
+            <span>Token Mint</span>
+            <span>账号地址</span>
+            <span style="text-align:right">余额</span>
+          </div>
+      `;
+
+      tokenAccounts.forEach((account, index) => {
+        const balanceClass = parseFloat(account.rawAmount) > 0 ? 'balance-nonzero' : 'balance-zero';
+        html += `
+          <div class="token-item">
+            <input type="checkbox" data-index="${index}" onchange="updateSelection()">
+            <div>
+              <div class="token-name">${account.mint.slice(0, 8)}...${account.mint.slice(-6)}</div>
+              <div class="token-mint">${account.mint}</div>
+            </div>
+            <div class="token-address">${account.address.slice(0, 8)}...${account.address.slice(-6)}</div>
+            <div class="token-balance ${balanceClass}">${account.balance}</div>
+          </div>
+        `;
+      });
+
+      html += '</div>';
+      resultArea.innerHTML = html;
+    }
+
+    function updateSelection() {
+      const checkboxes = document.querySelectorAll('.token-item input[type="checkbox"]');
+      const selected = [...checkboxes].filter(cb => cb.checked).length;
+      document.getElementById('selectedCount').textContent = `已选择: ${selected}`;
+      document.getElementById('closeBtn').disabled = selected === 0;
+    }
+
+    function toggleSelectAll() {
+      const checkboxes = document.querySelectorAll('.token-item input[type="checkbox"]');
+      const allChecked = [...checkboxes].every(cb => cb.checked);
+      checkboxes.forEach(cb => cb.checked = !allChecked);
+      updateSelection();
+    }
+
+    async function closeAccounts() {
+      const checkboxes = document.querySelectorAll('.token-item input[type="checkbox"]:checked');
+      const selectedIndexes = [...checkboxes].map(cb => parseInt(cb.dataset.index));
+      const selectedAccounts = selectedIndexes.map(i => tokenAccounts[i]);
+
+      const nonZero = selectedAccounts.filter(a => parseFloat(a.rawAmount) > 0);
+      if (nonZero.length > 0) {
+        const confirmed = confirm(
+          `警告：你选择的账号中有 ${nonZero.length} 个余额不为0！\n关闭后代币将永久丢失，是否继续？`
+        );
+        if (!confirmed) return;
+      }
+
+      const addresses = selectedAccounts.map(a => a.address);
+      const closeBtn = document.getElementById('closeBtn');
+      closeBtn.disabled = true;
+      closeBtn.textContent = '正在关闭...';
+      clearMessage();
+
+      const batches = [];
+      for (let i = 0; i < addresses.length; i += 10) {
+        batches.push(addresses.slice(i, i + 10));
+      }
+
+      let successCount = 0;
+      let signatures = [];
+
+      for (const batch of batches) {
+        try {
+          const resp = await fetch('/api/close-accounts', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ privateKey: currentPrivateKey, accounts: batch }),
+          });
+          const data = await resp.json();
+          if (!resp.ok) throw new Error(data.error);
+          successCount += batch.length;
+          signatures.push(data.signature);
+        } catch (err) {
+          showMessage(`批次关闭失败: ${err.message}`, 'error');
+          break;
+        }
+      }
+
+      if (successCount > 0) {
+        const sigLinks = signatures.map(
+          sig => `<a href="https://solscan.io/tx/${sig}" target="_blank">${sig.slice(0, 16)}...</a>`
+        ).join('<br>');
+        showMessage(`成功关闭 ${successCount} 个账号！<br>交易签名:<br>${sigLinks}`, 'success');
+        queryTokens();
+      }
+
+      closeBtn.disabled = false;
+      closeBtn.textContent = '关闭选中账号';
+    }
+
+    function showMessage(text, type) {
+      document.getElementById('messageArea').innerHTML =
+        `<div class="message message-${type}">${text}</div>`;
+    }
+
+    function clearMessage() {
+      document.getElementById('messageArea').innerHTML = '';
+    }
+  </script>
+</body>
+</html>

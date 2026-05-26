@@ -1,0 +1,16 @@
+{
+  "name": "solana-token-closer",
+  "version": "1.0.0",
+  "description": "Solana SPL Token Account Closing Tool",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "@solana/spl-token": "^0.4.6",
+    "@solana/web3.js": "^1.95.0",
+    "bs58": "^4.0.1",
+    "express": "^4.18.2"
+  }
+}
