@@ -1,14 +1,19 @@
 const express = require('express');
 const path = require('path');
-const { Connection, Keypair, PublicKey, Transaction, clusterApiUrl } = require('@solana/web3.js');
+const { Connection, Keypair, PublicKey, Transaction } = require('@solana/web3.js');
 const { TOKEN_PROGRAM_ID, createCloseAccountInstruction } = require('@solana/spl-token');
 
 const app = express();
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-const RPC_URL = process.env.SOLANA_RPC_URL || clusterApiUrl('mainnet-beta');
-const connection = new Connection(RPC_URL, 'confirmed');
+const DEFAULT_RPC = 'https://solana-rpc.publicnode.com';
+const RPC_URL = process.env.SOLANA_RPC_URL || DEFAULT_RPC;
+const connection = new Connection(RPC_URL, {
+  commitment: 'confirmed',
+  fetch: globalThis.fetch,
+});
+console.log(`Using RPC: ${RPC_URL}`);
 
 app.post('/api/query-tokens', async (req, res) => {
   try {
